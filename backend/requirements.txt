@@ -1,0 +1,19 @@
+# Core runtime dependencies for RankLens backend.
+# Everything here is free and open-source. Heavy optional extras
+# (sentence-transformers, selenium) live in requirements-optional.txt so the
+# base install stays small and CI stays fast.
+
+Django>=5.0,<6.0
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+requests>=2.31
+
+# Local ML for keyword clustering. scikit-learn ships wheels widely; if it is
+# unavailable the engine falls back to a pure-Python TF-IDF implementation.
+scikit-learn>=1.3
+numpy>=1.26
+
+# PostgreSQL driver (used automatically when DATABASE_URL/POSTGRES_* are set;
+# SQLite is used otherwise so no DB server is required for local dev).
+psycopg2-binary>=2.9

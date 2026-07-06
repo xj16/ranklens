@@ -1,0 +1,55 @@
+# Full RankLens stack: PostgreSQL + Django (admin/persistence) + FastAPI
+# (interactive API) + the React frontend behind nginx. Everything here is free
+# and self-hosted; no external service or paid key is required.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ranklens
+      POSTGRES_USER: ranklens
+      POSTGRES_PASSWORD: ranklens
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ranklens"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Interactive analysis API the frontend talks to.
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://ranklens:ranklens@db:5432/ranklens
+      CORS_ALLOWED_ORIGINS: http://localhost:8080
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Django admin + persistence layer. Runs migrations then serves on :8001.
+  django:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://ranklens:ranklens@db:5432/ranklens
+    command: >
+      sh -c "python manage.py migrate &&
+             gunicorn ranklens_project.wsgi:application --bind 0.0.0.0:8001"
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

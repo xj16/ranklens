@@ -1,0 +1,12 @@
+# Optional heavy extras — install only if you want the best-quality features.
+# RankLens runs fully without any of these (it degrades gracefully).
+
+# Local Hugging Face embeddings for higher-quality keyword clustering.
+# Pulls in torch, so it is large; the TF-IDF fallback is used when absent.
+sentence-transformers>=2.5
+
+# JavaScript rendering for SPA-heavy sites. Requires a Chrome/Chromium binary.
+selenium>=4.18
+
+# Optional GA4 adapter (BYO Google service-account credentials).
+google-analytics-data>=0.18

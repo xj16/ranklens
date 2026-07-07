@@ -142,9 +142,11 @@ npm run preview             # serve it locally
 ```
 
 The [`Deploy static demo`](.github/workflows/pages.yml) workflow publishes this
-bundle to GitHub Pages on every push. Enable it under **Settings → Pages →
-Source: GitHub Actions**; the demo then lives at
-`https://xj16.github.io/ranklens/`.
+bundle to GitHub Pages. To turn it on: enable Pages under **Settings → Pages →
+Source: GitHub Actions**, then set the repo variable **`PAGES_ENABLED=true`**
+(the workflow skips on push until you opt in, so it never shows a spurious
+failure). The demo then lives at `https://xj16.github.io/ranklens/`. The main CI
+already builds this same bundle on every push, so the demo is always known-good.
 
 ## API
 

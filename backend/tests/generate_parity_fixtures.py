@@ -113,5 +113,8 @@ def build() -> dict:
 
 if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(build(), indent=2), encoding="utf-8")
+    # Always write LF newlines + a trailing newline so the file is byte-identical
+    # regardless of the OS it's generated on (the CI drift check compares bytes).
+    OUT.write_text(json.dumps(build(), indent=2) + "\n",
+                   encoding="utf-8", newline="\n")
     print(f"Wrote {OUT}")

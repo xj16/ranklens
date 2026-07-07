@@ -1,0 +1,11 @@
+# Normalize line endings to LF for text so cross-platform diffs are byte-stable.
+* text=auto eol=lf
+
+# Generated parity fixtures are byte-compared in CI — pin them to LF.
+frontend/src/lib/__tests__/parity.fixtures.json text eol=lf
+
+# Binary / non-text assets: leave untouched.
+*.png binary
+*.jpg binary
+*.gif binary
+*.svg text eol=lf

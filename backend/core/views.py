@@ -17,6 +17,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from seo.adapters import available_adapters
+from seo.crawler import is_safe_public_url, normalize_url
 
 from .models import Brief, Crawl, KeywordSet, Project
 from .services import (audit_single_url, cluster_and_store, draft_and_store,
@@ -44,6 +45,7 @@ def _crawl_dict(c: Crawl, *, with_pages: bool = False) -> dict:
         "finished_at": c.finished_at.isoformat() if c.finished_at else None,
     }
     if with_pages:
+        data["link_graph"] = c.link_graph
         data["pages"] = [
             {
                 "url": pg.url,
@@ -103,11 +105,15 @@ def project_detail(_request, project_id: int):
 @require_http_methods(["POST"])
 def crawl_project(request, project_id: int):
     project = get_object_or_404(Project, pk=project_id)
+    if not is_safe_public_url(normalize_url(project.root_url)):
+        return JsonResponse(
+            {"error": "Project root URL is not a public, crawlable address."},
+            status=400)
     body = _load_body(request)
     crawl = run_crawl(
         project,
-        max_pages=int(body.get("max_pages", 15)),
-        max_depth=int(body.get("max_depth", 2)),
+        max_pages=max(1, min(100, int(body.get("max_pages", 15)))),
+        max_depth=max(0, min(5, int(body.get("max_depth", 2)))),
         render_js=bool(body.get("render_js", False)),
     )
     return JsonResponse(_crawl_dict(crawl, with_pages=True), status=201)
@@ -119,6 +125,40 @@ def crawl_detail(_request, crawl_id: int):
     return JsonResponse(_crawl_dict(crawl, with_pages=True))
 
 
+@require_http_methods(["GET"])
+def project_history(_request, project_id: int):
+    """Score-over-time series for a project: one point per completed crawl.
+
+    Powers the roadmap's crawl-diffing / score-history line chart. Also reports
+    the delta between the two most recent crawls so the UI can flag regressions.
+    """
+
+    project = get_object_or_404(Project, pk=project_id)
+    crawls = list(
+        project.crawls.filter(status="done").order_by("started_at"))
+    series = [
+        {
+            "crawl_id": c.id,
+            "started_at": c.started_at.isoformat(),
+            "average_score": c.average_score,
+            "pages_crawled": c.pages_crawled,
+        }
+        for c in crawls
+    ]
+    delta = None
+    if len(series) >= 2:
+        prev, last = series[-2], series[-1]
+        if prev["average_score"] is not None and last["average_score"] is not None:
+            delta = round(last["average_score"] - prev["average_score"], 1)
+    return JsonResponse({
+        "project_id": project.id,
+        "name": project.name,
+        "crawl_count": len(series),
+        "latest_delta": delta,
+        "series": series,
+    })
+
+
 @csrf_exempt
 @require_http_methods(["POST"])
 def quick_audit(request):
@@ -126,6 +166,10 @@ def quick_audit(request):
     url = (body.get("url") or "").strip()
     if not url:
         return JsonResponse({"error": "url is required"}, status=400)
+    if not is_safe_public_url(normalize_url(url)):
+        return JsonResponse(
+            {"error": "Refusing to fetch a non-public or unsupported URL."},
+            status=400)
     return JsonResponse(audit_single_url(url, render_js=bool(body.get("render_js"))))
 
 

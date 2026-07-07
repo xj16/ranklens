@@ -1,0 +1,16 @@
+[run]
+source = seo,core,api
+omit =
+    */migrations/*
+    */tests/*
+    manage.py
+    */wsgi.py
+    */asgi.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+    raise NotImplementedError
+    if TYPE_CHECKING:
+show_missing = true

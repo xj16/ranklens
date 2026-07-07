@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" font-family="Inter, system-ui, sans-serif" role="img" aria-label="RankLens architecture diagram">
+  <rect width="860" height="470" fill="#ffffff"/>
+  <text x="430" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">RankLens — one engine, two backends, a browser mirror</text>
+
+  <!-- Frontend -->
+  <rect x="30" y="70" width="250" height="360" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="155" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">frontend/ · React + Vite + TS</text>
+  <g font-size="12.5" fill="#334155">
+    <rect x="52" y="118" width="206" height="34" rx="8" fill="#ffffff" stroke="#dbeafe"/>
+    <text x="64" y="139">On-page Audit tab</text>
+    <rect x="52" y="160" width="206" height="34" rx="8" fill="#ffffff" stroke="#dbeafe"/>
+    <text x="64" y="181">Site Report (charts + link graph)</text>
+    <rect x="52" y="202" width="206" height="34" rx="8" fill="#ffffff" stroke="#dbeafe"/>
+    <text x="64" y="223">Keyword cluster map</text>
+    <rect x="52" y="244" width="206" height="34" rx="8" fill="#ffffff" stroke="#dbeafe"/>
+    <text x="64" y="265">Competitor-aware brief</text>
+  </g>
+  <rect x="52" y="300" width="206" height="110" rx="10" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="155" y="322" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e40af">src/lib · engine mirrors</text>
+  <text x="155" y="344" text-anchor="middle" font-size="11.5" fill="#1e40af">localAudit · localCluster</text>
+  <text x="155" y="362" text-anchor="middle" font-size="11.5" fill="#1e40af">localLinkGraph · localBrief</text>
+  <text x="155" y="392" text-anchor="middle" font-size="11" fill="#3b82f6">works with NO backend →</text>
+  <text x="155" y="406" text-anchor="middle" font-size="11" fill="#3b82f6">static GitHub Pages demo</text>
+
+  <!-- arrow FE -> API -->
+  <line x1="280" y1="200" x2="360" y2="200" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="320" y="192" text-anchor="middle" font-size="11" fill="#64748b">HTTP</text>
+
+  <!-- FastAPI -->
+  <rect x="360" y="86" width="230" height="150" rx="14" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="475" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">api/ · FastAPI</text>
+  <text x="475" y="134" text-anchor="middle" font-size="12" fill="#065f46">stateless analysis over REST</text>
+  <text x="475" y="156" text-anchor="middle" font-size="11.5" fill="#065f46">/audit · /crawl · /cluster · /brief</text>
+  <g font-size="10.5" fill="#047857">
+    <rect x="378" y="172" width="90" height="24" rx="12" fill="#d1fae5"/>
+    <text x="423" y="188" text-anchor="middle">SSRF guard</text>
+    <rect x="476" y="172" width="96" height="24" rx="12" fill="#d1fae5"/>
+    <text x="524" y="188" text-anchor="middle">rate limit</text>
+    <rect x="378" y="202" width="194" height="24" rx="12" fill="#d1fae5"/>
+    <text x="475" y="218" text-anchor="middle">CORS allow-list · optional token auth</text>
+  </g>
+
+  <!-- Django -->
+  <rect x="360" y="256" width="230" height="150" rx="14" fill="#fef3c7" stroke="#fde68a"/>
+  <text x="475" y="282" text-anchor="middle" font-size="14" font-weight="700" fill="#b45309">core/ · Django</text>
+  <text x="475" y="304" text-anchor="middle" font-size="12" fill="#92400e">persistence · admin · mgmt cmds</text>
+  <text x="475" y="326" text-anchor="middle" font-size="11.5" fill="#92400e">projects · crawls · score history</text>
+  <g font-size="10.5" fill="#b45309">
+    <rect x="378" y="342" width="120" height="24" rx="12" fill="#fde68a"/>
+    <text x="438" y="358" text-anchor="middle">link graph stored</text>
+    <rect x="506" y="342" width="66" height="24" rx="12" fill="#fde68a"/>
+    <text x="539" y="358" text-anchor="middle">audit_site</text>
+    <rect x="378" y="372" width="194" height="24" rx="12" fill="#fde68a"/>
+    <text x="475" y="388" text-anchor="middle">rate limit · optional token · SSRF guard</text>
+  </g>
+
+  <!-- both -> engine -->
+  <line x1="590" y1="160" x2="660" y2="220" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="590" y1="330" x2="660" y2="260" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Engine -->
+  <rect x="660" y="150" width="170" height="180" rx="14" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="745" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#6d28d9">seo/ · pure engine</text>
+  <text x="745" y="196" text-anchor="middle" font-size="11" fill="#5b21b6">framework-free · stdlib-first</text>
+  <g font-size="12" fill="#4c1d95">
+    <text x="745" y="222" text-anchor="middle">crawler (SSRF-safe)</text>
+    <text x="745" y="244" text-anchor="middle">audit</text>
+    <text x="745" y="266" text-anchor="middle">clustering</text>
+    <text x="745" y="288" text-anchor="middle">linkgraph</text>
+    <text x="745" y="310" text-anchor="middle">briefs · adapters</text>
+  </g>
+
+  <!-- DB -->
+  <ellipse cx="475" cy="440" rx="70" ry="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="475" y="445" text-anchor="middle" font-size="11.5" fill="#475569">PostgreSQL / SQLite</text>
+  <line x1="475" y1="406" x2="475" y2="426" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+</svg>

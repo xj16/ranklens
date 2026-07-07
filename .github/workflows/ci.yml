@@ -39,11 +39,29 @@ jobs:
       - name: Django migration check
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Run tests (offline)
-        run: python -m pytest -q
+      - name: Parity fixtures are up to date
+        # The frontend parity suite consumes fixtures generated from the Python
+        # engine; regenerating them here proves they still match the engine.
+        run: |
+          python tests/generate_parity_fixtures.py
+          git diff --exit-code ../frontend/src/lib/__tests__/parity.fixtures.json \
+            || (echo "::error::parity.fixtures.json is stale — run 'python tests/generate_parity_fixtures.py' and commit."; exit 1)
+
+      - name: Run tests with coverage
+        run: |
+          python -m pytest -q \
+            --cov --cov-report=term-missing \
+            --cov-report=xml --cov-fail-under=80
+
+      - name: Upload coverage report
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
 
   frontend:
-    name: Frontend (React + Vite + TypeScript)
+    name: Frontend (React + Vite + Vitest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,5 +82,11 @@ jobs:
       - name: Type-check
         run: npm run lint
 
+      - name: Unit tests (Vitest) with coverage
+        run: npm run coverage
+
       - name: Build
         run: npm run build
+
+      - name: Build standalone static demo
+        run: npm run build:demo -- --outDir dist-demo

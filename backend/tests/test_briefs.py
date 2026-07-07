@@ -57,3 +57,18 @@ def test_as_dict_has_expected_keys():
     for key in ("target_keyword", "title", "outline", "target_word_count",
                 "generated_with"):
         assert key in d
+
+
+def test_markdown_reflects_competitor_word_count_not_default():
+    long_html = "<html><body><p>%s</p></body></html>" % (" ".join(["w"] * 2000))
+    comp = audit_html(long_html, url="https://example.com/a")
+    brief = draft_brief("topic", competitors=[comp])
+    md = brief.to_markdown()
+    # the markdown surfaces the data-driven target, not the 1200 fallback
+    assert f"~{brief.target_word_count} words" in md
+    assert brief.target_word_count != 1200
+
+
+def test_no_competitors_uses_default_target():
+    brief = draft_brief("topic")
+    assert brief.target_word_count == 1200

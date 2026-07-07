@@ -39,12 +39,51 @@ export interface KeywordCluster {
   label: string;
   keywords: string[];
   size: number;
+  cohesion?: number;
 }
 
 export interface ClusterResponse {
   backend_used: string;
   cluster_count: number;
   clusters: KeywordCluster[];
+  suggested_threshold?: number;
+  linkage?: string;
+}
+
+export type Linkage = "single" | "average" | "complete";
+
+export interface LinkNode {
+  url: string;
+  inbound: number;
+  outbound: number;
+  depth: number;
+  pagerank: number;
+  is_orphan: boolean;
+  is_dead_end: boolean;
+}
+
+export interface LinkGraph {
+  root: string;
+  node_count: number;
+  edge_count: number;
+  orphan_count: number;
+  dead_end_count: number;
+  max_depth: number;
+  nodes: LinkNode[];
+  edges: { from: string; to: string }[];
+}
+
+export interface CrawlPage extends PageAudit {
+  depth?: number;
+}
+
+export interface CrawlResult {
+  start_url: string;
+  pages_crawled: number;
+  average_score: number | null;
+  pages: CrawlPage[];
+  link_graph?: LinkGraph;
+  link_issues?: (Issue & { url: string })[];
 }
 
 export interface ContentBrief {

@@ -13,8 +13,20 @@ Embedding strategy, best-effort and fully local:
 3. If even scikit-learn is missing, a tiny built-in TF-IDF + cosine
    implementation keeps the feature working with zero third-party deps.
 
-Clustering itself is greedy agglomerative on the cosine-similarity matrix,
-which is deterministic, needs no target ``k``, and is easy to reason about.
+Clustering is agglomerative on the cosine-similarity matrix and supports
+three **linkage** strategies, chosen at call time:
+
+* ``single``   -- fast greedy union-find (the historical behaviour). Prone to
+  *chaining*: one bridging keyword can merge two otherwise-distinct topics.
+* ``average``  -- merge two clusters only when their *mean* pairwise
+  similarity clears the threshold. Resists chaining; the default.
+* ``complete`` -- merge only when *every* cross-pair clears the threshold.
+  The strictest option, yielding tight clusters.
+
+Every result also carries a **cohesion** score (mean intra-cluster
+similarity, a silhouette-style proxy) so callers can tell a crisp topic from a
+loose grab-bag, and a data-driven :func:`suggest_threshold` helper picks a cut
+from the similarity distribution when the caller has no opinion.
 """
 
 from __future__ import annotations
@@ -23,6 +35,8 @@ import math
 import re
 from dataclasses import dataclass, field
 from typing import Optional
+
+LINKAGES = ("single", "average", "complete")
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = {
@@ -38,9 +52,15 @@ class KeywordCluster:
     label: str
     keywords: list[str] = field(default_factory=list)
     size: int = 0
+    cohesion: float = 0.0  # mean intra-cluster cosine similarity, 0..1
 
     def as_dict(self) -> dict:
-        return {"label": self.label, "keywords": self.keywords, "size": self.size}
+        return {
+            "label": self.label,
+            "keywords": self.keywords,
+            "size": self.size,
+            "cohesion": round(self.cohesion, 3),
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -179,10 +199,15 @@ def similarity_matrix(keywords: list[str], *, backend: str = "auto"):
 
 
 # ---------------------------------------------------------------------------
-# greedy agglomerative clustering on the similarity matrix
+# agglomerative clustering on the similarity matrix (3 linkage strategies)
 # ---------------------------------------------------------------------------
-def _cluster_indices(sim: list[list[float]], threshold: float) -> list[list[int]]:
-    """Union keywords whose similarity exceeds ``threshold`` (single-link)."""
+def _cluster_single_link(sim: list[list[float]], threshold: float) -> list[list[int]]:
+    """Union keywords whose pairwise similarity exceeds ``threshold``.
+
+    O(n^2) union-find. Fast, but a single bridging pair can chain two topics
+    into one -- that is exactly the failure mode the average/complete linkages
+    below guard against.
+    """
 
     n = len(sim)
     parent = list(range(n))
@@ -206,23 +231,120 @@ def _cluster_indices(sim: list[list[float]], threshold: float) -> list[list[int]
     groups: dict[int, list[int]] = {}
     for i in range(n):
         groups.setdefault(find(i), []).append(i)
-    return list(groups.values())
+    # deterministic order: by smallest member index
+    return sorted((sorted(g) for g in groups.values()), key=lambda g: g[0])
+
+
+def _linkage_score(a: list[int], b: list[int], sim: list[list[float]],
+                   linkage: str) -> float:
+    """Similarity between two clusters under ``average`` or ``complete`` linkage."""
+
+    if linkage == "complete":
+        return min(sim[i][j] for i in a for j in b)
+    # average
+    total = sum(sim[i][j] for i in a for j in b)
+    return total / (len(a) * len(b))
+
+
+def _cluster_agglomerative(sim: list[list[float]], threshold: float,
+                          linkage: str) -> list[list[int]]:
+    """Bottom-up agglomerative clustering with average/complete linkage.
+
+    Repeatedly merges the two closest clusters while their linkage similarity
+    is >= ``threshold``. Deterministic: ties break on the lowest member index.
+    """
+
+    n = len(sim)
+    clusters: list[list[int]] = [[i] for i in range(n)]
+
+    while len(clusters) > 1:
+        best = -1.0
+        best_pair: Optional[tuple[int, int]] = None
+        for i in range(len(clusters)):
+            for j in range(i + 1, len(clusters)):
+                score = _linkage_score(clusters[i], clusters[j], sim, linkage)
+                if score > best:
+                    best = score
+                    best_pair = (i, j)
+        if best_pair is None or best < threshold:
+            break
+        i, j = best_pair
+        clusters[i] = sorted(clusters[i] + clusters[j])
+        clusters.pop(j)
+
+    return sorted(clusters, key=lambda g: g[0])
+
+
+def _cluster_indices(sim: list[list[float]], threshold: float,
+                    linkage: str = "average") -> list[list[int]]:
+    if linkage == "single":
+        return _cluster_single_link(sim, threshold)
+    return _cluster_agglomerative(sim, threshold, linkage)
+
+
+def _cohesion(members: list[int], sim: list[list[float]]) -> float:
+    """Mean pairwise intra-cluster similarity (a silhouette-style proxy)."""
+
+    if len(members) < 2:
+        return 1.0
+    pairs = [sim[i][j] for a, i in enumerate(members)
+             for j in members[a + 1:]]
+    return sum(pairs) / len(pairs) if pairs else 1.0
+
+
+def suggest_threshold(sim: list[list[float]]) -> float:
+    """Suggest a similarity cut from the off-diagonal distribution.
+
+    Uses the mean + one standard deviation of all pairwise similarities,
+    clamped to a sane range. Different embedding backends produce very
+    different similarity spreads, so a fixed default over-/under-merges; this
+    adapts the cut to the data actually in front of it.
+    """
+
+    n = len(sim)
+    vals = [sim[i][j] for i in range(n) for j in range(i + 1, n)]
+    if not vals:
+        return 0.35
+    mean = sum(vals) / len(vals)
+    var = sum((v - mean) ** 2 for v in vals) / len(vals)
+    cut = mean + math.sqrt(var)
+    return max(0.1, min(0.6, round(cut, 3)))
 
 
 def _label_for(keywords: list[str]) -> str:
-    """Pick a representative label: the shortest keyword, or the most common term."""
+    """Generate a 1-3 word cluster label from the most representative phrase.
+
+    Prefers a shared bigram (e.g. "running shoes") when the cluster agrees on
+    one; otherwise falls back to the most frequent significant token, then to
+    the shortest keyword. Multi-word labels read far better than a lone token.
+    """
 
     if not keywords:
         return "cluster"
-    # count non-stopword terms across the cluster
+
+    token_lists = [_tokens(kw) for kw in keywords]
+
+    # 1) most common shared bigram across members
+    bigram_freq: dict[str, int] = {}
+    for toks in token_lists:
+        for a, b in zip(toks, toks[1:]):
+            bigram_freq[f"{a} {b}"] = bigram_freq.get(f"{a} {b}", 0) + 1
+    if bigram_freq:
+        top_bg, cnt = max(bigram_freq.items(), key=lambda kv: (kv[1], -len(kv[0])))
+        if cnt >= 2:
+            return top_bg
+
+    # 2) most common significant token
     freq: dict[str, int] = {}
-    for kw in keywords:
-        for tok in _tokens(kw):
+    for toks in token_lists:
+        for tok in toks:
             freq[tok] = freq.get(tok, 0) + 1
     if freq:
-        top = max(freq.items(), key=lambda kv: (kv[1], -len(kv[0])))
-        if top[1] > 1:
-            return top[0]
+        top, cnt = max(freq.items(), key=lambda kv: (kv[1], -len(kv[0])))
+        if cnt > 1:
+            return top
+
+    # 3) fall back to the shortest keyword
     return min(keywords, key=len)
 
 
@@ -231,13 +353,20 @@ def cluster_keywords(
     *,
     threshold: float = 0.35,
     backend: str = "auto",
+    linkage: str = "average",
     min_cluster_size: int = 1,
 ) -> tuple[list[KeywordCluster], str]:
     """Cluster ``keywords`` into topical groups.
 
     Returns ``(clusters, backend_name)``. Clusters are sorted largest-first.
-    Duplicates and blanks are removed before clustering.
+    Duplicates and blanks are removed before clustering. ``linkage`` selects
+    the merge strategy (``"average"`` by default -- resists topic chaining;
+    ``"single"`` for the fast historical behaviour; ``"complete"`` for the
+    tightest clusters). Each cluster reports a ``cohesion`` score.
     """
+
+    if linkage not in LINKAGES:
+        linkage = "average"
 
     cleaned = []
     seen = set()
@@ -251,20 +380,22 @@ def cluster_keywords(
     if not cleaned:
         return [], "none"
     if len(cleaned) == 1:
-        return [KeywordCluster(label=_label_for(cleaned), keywords=cleaned, size=1)], "single"
+        return [KeywordCluster(label=_label_for(cleaned), keywords=cleaned,
+                               size=1, cohesion=1.0)], "single"
 
     sim, backend_name = similarity_matrix(cleaned, backend=backend)
-    index_groups = _cluster_indices(sim, threshold)
+    index_groups = _cluster_indices(sim, threshold, linkage=linkage)
 
     clusters: list[KeywordCluster] = []
     for group in index_groups:
-        members = [cleaned[i] for i in group]
-        if len(members) < min_cluster_size:
+        if len(group) < min_cluster_size:
             continue
+        members = [cleaned[i] for i in group]
         clusters.append(KeywordCluster(
             label=_label_for(members),
             keywords=sorted(members),
             size=len(members),
+            cohesion=_cohesion(group, sim),
         ))
 
     clusters.sort(key=lambda c: (-c.size, c.label))

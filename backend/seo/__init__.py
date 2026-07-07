@@ -16,8 +16,10 @@ handful of tiny wheels.
 
 from .audit import PageAudit, audit_html, audit_page
 from .briefs import ContentBrief, draft_brief
-from .clustering import KeywordCluster, cluster_keywords
-from .crawler import CrawlResult, crawl_site, fetch_page
+from .clustering import KeywordCluster, cluster_keywords, suggest_threshold
+from .crawler import (CrawlResult, SSRFError, crawl_site, fetch_page,
+                      is_safe_public_url)
+from .linkgraph import LinkGraph, build_link_graph, link_graph_issues
 
 __all__ = [
     "PageAudit",
@@ -27,9 +29,15 @@ __all__ = [
     "draft_brief",
     "KeywordCluster",
     "cluster_keywords",
+    "suggest_threshold",
     "CrawlResult",
     "crawl_site",
     "fetch_page",
+    "is_safe_public_url",
+    "SSRFError",
+    "LinkGraph",
+    "build_link_graph",
+    "link_graph_issues",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -16,8 +16,31 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "dev-insecure-key-change-me-in-production-0123456789",
 )
+# DEBUG defaults ON only for local dev; production images set DJANGO_DEBUG=0.
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+
+# ALLOWED_HOSTS: permissive localhost defaults in DEBUG, but require an explicit
+# allow-list once DEBUG is off. Never silently ships as "*" in production.
+_default_hosts = "localhost,127.0.0.1,[::1]" if DEBUG else ""
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
+    "DJANGO_ALLOWED_HOSTS", _default_hosts).split(",") if h.strip()]
+
+# Optional bearer token guarding the write endpoints (inert unless set).
+RANKLENS_API_TOKEN = os.environ.get("RANKLENS_API_TOKEN", "")
+
+# Per-IP rate limit for the JSON API (requests / window-seconds).
+RANKLENS_RATE_LIMIT = int(os.environ.get("RANKLENS_RATE_LIMIT", "60"))
+RANKLENS_RATE_WINDOW = float(os.environ.get("RANKLENS_RATE_WINDOW", "60"))
+
+# Production security headers (no-ops in DEBUG). Enable HSTS / secure cookies
+# behind TLS by setting DJANGO_SECURE=1.
+if os.environ.get("DJANGO_SECURE", "0") == "1":
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -31,6 +54,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.RateLimitMiddleware",
+    "core.middleware.ApiTokenMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

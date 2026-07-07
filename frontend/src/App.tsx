@@ -2,20 +2,22 @@ import { useState } from "react";
 import AuditPanel from "./components/AuditPanel";
 import BriefPanel from "./components/BriefPanel";
 import ClusterPanel from "./components/ClusterPanel";
+import SitePanel from "./components/SitePanel";
 
-type Tab = "audit" | "cluster" | "brief";
+type Tab = "audit" | "site" | "cluster" | "brief";
 
 const TABS: { id: Tab; label: string; blurb: string }[] = [
   { id: "audit", label: "On-page Audit", blurb: "Score a page and surface fixes" },
-  { id: "cluster", label: "Keyword Clusters", blurb: "Group queries into topics" },
-  { id: "brief", label: "Content Brief", blurb: "Draft a writer-ready outline" },
+  { id: "site", label: "Site Report", blurb: "Crawl, chart & graph a whole site" },
+  { id: "cluster", label: "Keyword Clusters", blurb: "Group queries into a topic map" },
+  { id: "brief", label: "Content Brief", blurb: "Draft a competitor-aware outline" },
 ];
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("audit");
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-8">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-lg font-black text-white">
@@ -30,12 +32,12 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <nav className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-xl border p-3 text-left ${
+            className={`rounded-xl border p-3 text-left transition-colors ${
               tab === t.id
                 ? "border-brand-500 bg-white shadow-sm"
                 : "border-slate-200 bg-slate-50 hover:bg-white"
@@ -55,6 +57,7 @@ export default function App() {
 
       <main className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         {tab === "audit" && <AuditPanel />}
+        {tab === "site" && <SitePanel />}
         {tab === "cluster" && <ClusterPanel />}
         {tab === "brief" && <BriefPanel />}
       </main>

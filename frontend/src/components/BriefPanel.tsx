@@ -3,26 +3,56 @@ import { api } from "../api";
 import { draftBriefLocal } from "../lib/localBrief";
 import type { ContentBrief } from "../types";
 
+interface CompetitorInfo {
+  url: string;
+  word_count: number;
+  title: string | null;
+  h2: string[];
+}
+
 export default function BriefPanel() {
   const [keyword, setKeyword] = useState("home composting");
-  const [related, setRelated] = useState("compost bin\ncomposting for beginners\nvermicomposting");
+  const [related, setRelated] = useState(
+    "compost bin\ncomposting for beginners\nvermicomposting"
+  );
+  const [competitors, setCompetitors] = useState("");
   const [useApi, setUseApi] = useState(false);
   const [brief, setBrief] = useState<ContentBrief | null>(null);
+  const [analyzed, setAnalyzed] = useState<CompetitorInfo[]>([]);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const competitorUrls = competitors
+    .split("\n")
+    .map((c) => c.trim())
+    .filter((c) => /^https?:\/\//i.test(c));
 
   async function run() {
     setError(null);
     setLoading(true);
     setCopied(false);
+    setAnalyzed([]);
     const relatedList = related.split("\n").map((r) => r.trim()).filter(Boolean);
     try {
-      setBrief(
-        useApi
-          ? await api.brief(keyword.trim(), relatedList)
-          : draftBriefLocal(keyword.trim(), relatedList)
-      );
+      if (useApi) {
+        // The API audits competitor URLs server-side (word count, title, H2)
+        // and feeds them into the brief so the target is data-driven.
+        const res = (await api.brief(keyword.trim(), [
+          ...relatedList,
+          ...competitorUrls,
+        ])) as ContentBrief & { competitors_analyzed?: CompetitorInfo[] };
+        setBrief(res);
+        setAnalyzed(res.competitors_analyzed || []);
+      } else {
+        if (competitorUrls.length) {
+          setError(
+            "Competitor URLs are fetched server-side — tick “Use Python API” to " +
+              "audit them. Drafting an offline brief without competitor data."
+          );
+        }
+        setBrief(draftBriefLocal(keyword.trim(), relatedList));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -38,12 +68,21 @@ export default function BriefPanel() {
     });
   }
 
+  const spread =
+    analyzed.length > 0
+      ? {
+          min: Math.min(...analyzed.map((c) => c.word_count)),
+          max: Math.max(...analyzed.map((c) => c.word_count)),
+        }
+      : null;
+
   return (
     <div className="space-y-5">
       <p className="text-sm text-slate-500">
         Draft a structured content brief a writer can act on — title, meta,
-        outline, key terms and questions. Fully offline; with the Python API and
-        a local Ollama model running, the outline gets an LLM polish.
+        outline, key terms and questions. Add competitor URLs and RankLens
+        audits them (via the Python API) to set a data-driven word-count target
+        and mine shared H2s and key terms.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -69,6 +108,19 @@ export default function BriefPanel() {
         </div>
       </div>
 
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-600">
+          Competitor URLs (one per line, optional)
+        </label>
+        <textarea
+          value={competitors}
+          onChange={(e) => setCompetitors(e.target.value)}
+          rows={2}
+          placeholder={"https://competitor-one.com/guide\nhttps://competitor-two.com/article"}
+          className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:border-brand-500 focus:outline-none"
+        />
+      </div>
+
       <div className="flex items-center gap-4">
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input
@@ -88,7 +140,37 @@ export default function BriefPanel() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
+        <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">{error}</div>
+      )}
+
+      {analyzed.length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <h3 className="mb-2 text-sm font-semibold text-slate-700">
+            Competitor analysis ({analyzed.length})
+          </h3>
+          {spread && (
+            <p className="mb-2 text-sm text-slate-500">
+              Word-count spread:{" "}
+              <span className="font-medium text-slate-700">
+                {spread.min.toLocaleString()}–{spread.max.toLocaleString()}
+              </span>{" "}
+              words · target set to{" "}
+              <span className="font-semibold text-brand-700">
+                ~{brief?.target_word_count.toLocaleString()}
+              </span>
+            </p>
+          )}
+          <ul className="space-y-1 text-sm text-slate-600">
+            {analyzed.map((c) => (
+              <li key={c.url} className="flex justify-between gap-2">
+                <span className="truncate font-mono text-xs">{c.url}</span>
+                <span className="shrink-0 tabular-nums text-slate-500">
+                  {c.word_count.toLocaleString()} words · {c.h2.length} H2s
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {brief && (
@@ -120,7 +202,7 @@ export default function BriefPanel() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-700">
-                Outline (~{brief.target_word_count} words)
+                Outline (~{brief.target_word_count.toLocaleString()} words)
               </h3>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
                 {brief.outline.map((h) => (

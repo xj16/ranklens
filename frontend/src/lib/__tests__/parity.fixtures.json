@@ -1,0 +1,291 @@
+{
+  "audit": {
+    "good": {
+      "html": "<!doctype html><html lang=\"en\"><head><title>A Reasonable SEO Title For The Test</title><meta name=\"description\" content=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"><meta name=\"viewport\" content=\"width=device-width\"><link rel=\"canonical\" href=\"https://x.com/\"><meta property=\"og:title\" content=\"x\"></head><body><h1>Hello</h1><h2>Sub</h2><p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p></body></html>",
+      "url": "https://x.com/",
+      "score": 100,
+      "word_count": 409,
+      "issue_codes": [],
+      "h1": [
+        "Hello"
+      ],
+      "h2": [
+        "Sub"
+      ],
+      "images_missing_alt": 0,
+      "links_internal": 0,
+      "links_external": 0
+    },
+    "bad": {
+      "html": "<html><head><title>Tips</title></head><body><h1>A</h1><h1>B</h1><p>short</p><img src=x></body></html>",
+      "url": "",
+      "score": 38,
+      "word_count": 4,
+      "issue_codes": [
+        "canonical.missing",
+        "content.thin",
+        "h1.multiple",
+        "img.alt",
+        "lang.missing",
+        "meta.missing",
+        "og.missing",
+        "title.short",
+        "viewport.missing"
+      ],
+      "h1": [
+        "A",
+        "B"
+      ],
+      "h2": [],
+      "images_missing_alt": 1,
+      "links_internal": 0,
+      "links_external": 0
+    },
+    "noindex": {
+      "html": "<html lang=\"en\"><head><title>Blocked Page Title Here For Testing OK</title><meta name=\"robots\" content=\"noindex\"></head><body><h1>x</h1></body></html>",
+      "url": "",
+      "score": 39,
+      "word_count": 8,
+      "issue_codes": [
+        "canonical.missing",
+        "content.thin",
+        "meta.missing",
+        "og.missing",
+        "robots.noindex",
+        "viewport.missing"
+      ],
+      "h1": [
+        "x"
+      ],
+      "h2": [],
+      "images_missing_alt": 0,
+      "links_internal": 0,
+      "links_external": 0
+    }
+  },
+  "clustering": {
+    "single": [
+      {
+        "label": "running shoes",
+        "keywords": [
+          "best running shoes",
+          "running shoes review",
+          "top running shoes for men"
+        ],
+        "size": 3,
+        "cohesion": 0.573
+      },
+      {
+        "label": "sourdough bread",
+        "keywords": [
+          "how to bake sourdough bread",
+          "sourdough bread recipe",
+          "sourdough starter guide"
+        ],
+        "size": 3,
+        "cohesion": 0.331
+      },
+      {
+        "label": "electric car charging stations",
+        "keywords": [
+          "electric car charging stations"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      },
+      {
+        "label": "ev charging near me",
+        "keywords": [
+          "ev charging near me"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      }
+    ],
+    "average": [
+      {
+        "label": "running shoes",
+        "keywords": [
+          "best running shoes",
+          "running shoes review",
+          "top running shoes for men"
+        ],
+        "size": 3,
+        "cohesion": 0.573
+      },
+      {
+        "label": "sourdough bread",
+        "keywords": [
+          "how to bake sourdough bread",
+          "sourdough bread recipe",
+          "sourdough starter guide"
+        ],
+        "size": 3,
+        "cohesion": 0.331
+      },
+      {
+        "label": "electric car charging stations",
+        "keywords": [
+          "electric car charging stations"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      },
+      {
+        "label": "ev charging near me",
+        "keywords": [
+          "ev charging near me"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      }
+    ],
+    "complete": [
+      {
+        "label": "running shoes",
+        "keywords": [
+          "best running shoes",
+          "running shoes review",
+          "top running shoes for men"
+        ],
+        "size": 3,
+        "cohesion": 0.573
+      },
+      {
+        "label": "sourdough bread",
+        "keywords": [
+          "how to bake sourdough bread",
+          "sourdough bread recipe",
+          "sourdough starter guide"
+        ],
+        "size": 3,
+        "cohesion": 0.331
+      },
+      {
+        "label": "electric car charging stations",
+        "keywords": [
+          "electric car charging stations"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      },
+      {
+        "label": "ev charging near me",
+        "keywords": [
+          "ev charging near me"
+        ],
+        "size": 1,
+        "cohesion": 1.0
+      }
+    ]
+  },
+  "clustering_meta": {
+    "keywords": [
+      "best running shoes",
+      "top running shoes for men",
+      "running shoes review",
+      "how to bake sourdough bread",
+      "sourdough bread recipe",
+      "sourdough starter guide",
+      "electric car charging stations",
+      "ev charging near me"
+    ],
+    "suggested_threshold": 0.308
+  },
+  "linkgraph": {
+    "pages": [
+      {
+        "url": "https://ex.com/",
+        "links": [
+          "https://ex.com/a",
+          "https://ex.com/b"
+        ],
+        "depth": 0
+      },
+      {
+        "url": "https://ex.com/a",
+        "links": [
+          "https://ex.com/b"
+        ],
+        "depth": 1
+      },
+      {
+        "url": "https://ex.com/b",
+        "links": [],
+        "depth": 1
+      },
+      {
+        "url": "https://ex.com/orphan",
+        "links": [
+          "https://ex.com/a"
+        ],
+        "depth": 2
+      }
+    ],
+    "root": "https://ex.com/",
+    "expected": {
+      "root": "https://ex.com",
+      "node_count": 4,
+      "edge_count": 4,
+      "orphan_count": 1,
+      "dead_end_count": 1,
+      "max_depth": 2,
+      "nodes": [
+        {
+          "url": "https://ex.com/b",
+          "inbound": 2,
+          "outbound": 0,
+          "depth": 1,
+          "pagerank": 0.44,
+          "is_orphan": false,
+          "is_dead_end": true
+        },
+        {
+          "url": "https://ex.com/a",
+          "inbound": 2,
+          "outbound": 1,
+          "depth": 1,
+          "pagerank": 0.298,
+          "is_orphan": false,
+          "is_dead_end": false
+        },
+        {
+          "url": "https://ex.com",
+          "inbound": 0,
+          "outbound": 2,
+          "depth": 0,
+          "pagerank": 0.131,
+          "is_orphan": false,
+          "is_dead_end": false
+        },
+        {
+          "url": "https://ex.com/orphan",
+          "inbound": 0,
+          "outbound": 1,
+          "depth": 2,
+          "pagerank": 0.131,
+          "is_orphan": true,
+          "is_dead_end": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "https://ex.com",
+          "to": "https://ex.com/a"
+        },
+        {
+          "from": "https://ex.com",
+          "to": "https://ex.com/b"
+        },
+        {
+          "from": "https://ex.com/a",
+          "to": "https://ex.com/b"
+        },
+        {
+          "from": "https://ex.com/orphan",
+          "to": "https://ex.com/a"
+        }
+      ]
+    }
+  }
+}

@@ -40,6 +40,7 @@ class Crawl(models.Model):
     status = models.CharField(max_length=10, choices=STATUS, default="pending")
     pages_crawled = models.PositiveIntegerField(default=0)
     average_score = models.FloatField(null=True, blank=True)
+    link_graph = models.JSONField(default=dict, blank=True)
     started_at = models.DateTimeField(default=timezone.now)
     finished_at = models.DateTimeField(null=True, blank=True)
 

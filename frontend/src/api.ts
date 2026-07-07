@@ -4,7 +4,7 @@
 import type {
   ClusterResponse,
   ContentBrief,
-  CrawlResponse,
+  CrawlResult,
   PageAudit,
 } from "./types";
 
@@ -31,14 +31,14 @@ export const api = {
     post<PageAudit>("/audit/html", { html, url }),
 
   crawl: (url: string, maxPages = 10, maxDepth = 2) =>
-    post<CrawlResponse>("/crawl", {
+    post<CrawlResult>("/crawl", {
       url,
       max_pages: maxPages,
       max_depth: maxDepth,
     }),
 
-  cluster: (keywords: string[], threshold = 0.35) =>
-    post<ClusterResponse>("/cluster", { keywords, threshold }),
+  cluster: (keywords: string[], threshold = 0.35, linkage = "average") =>
+    post<ClusterResponse>("/cluster", { keywords, threshold, linkage }),
 
   brief: (targetKeyword: string, relatedKeywords: string[] = []) =>
     post<ContentBrief>("/brief", {

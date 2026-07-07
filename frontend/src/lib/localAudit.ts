@@ -17,8 +17,25 @@ const WEIGHTS: Record<Issue["severity"], number> = {
 };
 
 function wordCount(text: string): number {
-  const matches = text.toLowerCase().match(/\b[\w'-]+\b/g);
+  // Mirror the Python auditor's regex (\b\w[\w'-]*\b): a word starts with an
+  // alphanumeric/underscore, then may contain word chars, apostrophes, hyphens.
+  const matches = text.match(/\b\w[\w'-]*\b/g);
   return matches ? matches.length : 0;
+}
+
+// The Python parser (audit.py) inserts a space whenever a block-level tag
+// opens, so text in adjacent blocks never fuses into one token. jsdom's
+// textContent concatenates without separators, so we replicate that spacing by
+// injecting a space before every block element's text — otherwise e.g.
+// "…OK</title></head><body><h1>x" would count "OKx" as a single word.
+const BLOCK_TAGS =
+  "p,div,li,h1,h2,h3,h4,h5,h6,article,section,br";
+
+function visibleText(doc: Document): string {
+  doc.querySelectorAll(BLOCK_TAGS).forEach((el) => {
+    el.insertBefore(doc.createTextNode(" "), el.firstChild);
+  });
+  return doc.documentElement.textContent || "";
 }
 
 export function auditHtmlLocal(html: string, url = ""): PageAudit {
@@ -81,9 +98,12 @@ export function auditHtmlLocal(html: string, url = ""): PageAudit {
     }
   });
 
-  // strip script/style for text content
+  // Word count over all visible text. The Python parser (audit.py) skips only
+  // script/style/noscript/template and counts every other text node — which
+  // includes the <title> in <head> — so we mirror that by counting the whole
+  // document's text after stripping those tags and adding block-boundary spaces.
   doc.querySelectorAll("script,style,noscript,template").forEach((n) => n.remove());
-  const words = wordCount(doc.body?.textContent || "");
+  const words = wordCount(visibleText(doc));
 
   const issues: Issue[] = [];
   if (!title) issues.push({ code: "title.missing", severity: "critical", message: "Page has no <title> tag." });

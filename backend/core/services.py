@@ -12,28 +12,51 @@ from seo.audit import audit_html, audit_page
 from seo.briefs import draft_brief
 from seo.clustering import cluster_keywords
 from seo.crawler import crawl_site, normalize_url
+from seo.linkgraph import build_link_graph, link_graph_issues
 
 from .models import Brief, Cluster, Crawl, KeywordSet, PageResult, Project
 
 
 def run_crawl(project: Project, *, max_pages: int = 15, max_depth: int = 2,
               render_js: bool = False) -> Crawl:
-    """Crawl a project's site, audit every page, and persist the results."""
+    """Crawl a project's site, audit every page, persist results + link graph.
+
+    Besides the per-page on-page audit, this aggregates the internal-link
+    structure into a :class:`~seo.linkgraph.LinkGraph` (orphans, dead-ends,
+    click-depth, PageRank) stored on the crawl, and folds any link-structure
+    problems into the relevant page's issue list.
+    """
 
     crawl = Crawl.objects.create(project=project, status="running")
     try:
+        root = normalize_url(project.root_url)
         session = crawl_site(
-            normalize_url(project.root_url),
+            root,
             max_pages=max_pages,
             max_depth=max_depth,
             render_js=render_js,
         )
+
+        # Build the internal-link graph from the OK pages, then index
+        # link-structure issues by URL so we can attach them per page.
+        graph_pages = [
+            {"url": p.url, "links": p.links, "depth": p.depth}
+            for p in session.pages if p.ok
+        ]
+        graph = build_link_graph(graph_pages, root)
+        issues_by_url: dict[str, list[dict]] = {}
+        for issue in link_graph_issues(graph):
+            issues_by_url.setdefault(issue["url"], []).append(
+                {"code": issue["code"], "severity": issue["severity"],
+                 "message": issue["message"]})
+
         for page in session.pages:
             if not page.ok:
                 continue
             audit = audit_html(page.html, url=page.url)
             signals = audit.as_dict()
             issues = signals.pop("issues", [])
+            issues.extend(issues_by_url.get(audit.url or page.url, []))
             PageResult.objects.create(
                 crawl=crawl,
                 url=audit.url or page.url,
@@ -45,6 +68,7 @@ def run_crawl(project: Project, *, max_pages: int = 15, max_depth: int = 2,
             )
         crawl.pages_crawled = crawl.pages.count()
         crawl.recompute_average()
+        crawl.link_graph = graph.as_dict()
         crawl.status = "done"
     except Exception as exc:  # pragma: no cover - defensive
         crawl.status = "failed"

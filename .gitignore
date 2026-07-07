@@ -22,13 +22,20 @@ media/
 # --- Node / frontend ---
 node_modules/
 dist/
+dist-demo/
 build/
 .vite/
+coverage/
 *.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# --- Python coverage ---
+.coverage
+coverage.xml
+htmlcov/
 
 # --- Build / compiled artifacts ---
 target/
